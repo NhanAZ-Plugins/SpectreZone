@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace jasonw4331\SpectreZone\item;
 
-use customiesdevs\customies\item\component\ThrowableComponent;
-use customiesdevs\customies\item\CreativeInventoryInfo;
-use customiesdevs\customies\item\ItemComponents;
-use customiesdevs\customies\item\ItemComponentsTrait;
 use jasonw4331\SpectreZone\SpectreZone;
 use pocketmine\item\Item;
 use pocketmine\item\ItemIdentifier;
@@ -16,13 +12,9 @@ use pocketmine\item\Releasable;
 use pocketmine\player\Player;
 use pocketmine\Server;
 
-final class SpectreKey extends Item implements Releasable, ItemComponents{
-	use ItemComponentsTrait;
-
+final class SpectreKey extends Item implements Releasable{
 	public function __construct(ItemIdentifier $identifier, string $name = 'Spectre Key'){
 		parent::__construct($identifier, $name);
-		$this->initComponent('spectre_key', new CreativeInventoryInfo(CreativeInventoryInfo::CATEGORY_ITEMS, CreativeInventoryInfo::NONE));
-		$this->addComponent(new ThrowableComponent(true));
 	}
 
 	public function getMaxStackSize() : int{
@@ -30,8 +22,10 @@ final class SpectreKey extends Item implements Releasable, ItemComponents{
 	}
 
 	public function onReleaseUsing(Player $player, array &$returnedItems) : ItemUseResult{
-		/** @var SpectreZone $plugin */
 		$plugin = Server::getInstance()->getPluginManager()->getPlugin('SpectreZone');
+		if(!$plugin instanceof SpectreZone){
+			return parent::onReleaseUsing($player, $returnedItems);
+		}
 		if($player->getWorld() === Server::getInstance()->getWorldManager()->getWorldByName('SpectreZone')){
 			[$position, $viewDistance] = $plugin->getSavedInfo($player);
 			$player->setViewDistance($viewDistance);

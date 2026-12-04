@@ -5,14 +5,14 @@
         "name": "SpectreZone",
         "uuid": "13a1c9d4-650f-4809-be33-bc7f1c438b90",
         "version": [
-            1,
+            2,
             0,
-            1
+            0
         ],
         "min_engine_version": [
             1,
-            18,
-            0
+            26,
+            60
         ]
     },
     "modules": [
@@ -21,7 +21,7 @@
             "type": "resources",
             "uuid": "cb858819-e1ba-40e5-b066-4635265d6df1",
             "version": [
-                1,
+                2,
                 0,
                 0
             ]
@@ -29,9 +29,10 @@
     ],
     "metadata": {
         "authors": [
-            "jasonw4331"
+            "jasonw4331",
+            "NhanAZ"
         ],
         "license": "lgpl-3.0-or-later",
-        "url": "https://github.com/jasonw4331/SpectreZone"
+            "url": "https://github.com/NhanAZ-Plugins/SpectreZone"
     }
 }

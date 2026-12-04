@@ -2,13 +2,13 @@
     "resource_pack_name": "spectrezone",
     "texture_name": "atlas.items",
     "texture_data": {
-        "spectre_key": {
+        "spectrezone:spectre_key": {
             "textures": "textures/items/spectre_key"
         },
-        "spectre_ingot": {
+        "spectrezone:spectre_ingot": {
             "textures": "textures/items/spectre_ingot"
         },
-        "ectoplasm": {
+        "spectrezone:ectoplasm": {
             "textures": "textures/items/ectoplasm"
         }
     }

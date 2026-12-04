@@ -1,5 +1,6 @@
 tile.spectrezone:spectre_block.name=Spectre Block
 tile.spectrezone:spectre_core.name=Spectre Core
-item.spectrezone:spectre_key=Spectre Key
-item.spectrezone:spectre_ingot=Spectre Ingot
+item.spectrezone:spectre_key.name=Spectre Key
+item.spectrezone:spectre_ingot.name=Spectre Ingot
+item.spectrezone:ectoplasm.name=Ectoplasm
 item.spectrezone:ectoplasm=Ectoplasm

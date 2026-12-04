@@ -4,22 +4,11 @@ declare(strict_types=1);
 
 namespace jasonw4331\SpectreZone;
 
-use Closure;
-use customiesdevs\customies\block\CustomiesBlockFactory;
-use customiesdevs\customies\item\CreativeInventoryInfo;
-use customiesdevs\customies\item\CustomiesItemFactory;
-use jasonw4331\SpectreZone\block\SpectreBlock;
-use jasonw4331\SpectreZone\block\SpectreCoreBlock;
+use AxolotlBucketLabs\Customies\Customies;
+use AxolotlBucketLabs\ResourcePackManager\ResourcePackManager;
+use jasonw4331\SpectreZone\block\CustomBlocksRegistry;
 use jasonw4331\SpectreZone\item\CustomItemsRegistry;
-use jasonw4331\SpectreZone\item\Ectoplasm;
-use jasonw4331\SpectreZone\item\SpectreIngot;
 use jasonw4331\SpectreZone\item\SpectreKey;
-use libCustomPack\libCustomPack;
-use pocketmine\block\Block;
-use pocketmine\block\BlockBreakInfo;
-use pocketmine\block\BlockIdentifier;
-use pocketmine\block\BlockTypeIds;
-use pocketmine\block\BlockTypeInfo;
 use pocketmine\color\Color;
 use pocketmine\crafting\ExactRecipeIngredient;
 use pocketmine\crafting\ShapedRecipe;
@@ -32,8 +21,8 @@ use pocketmine\nbt\NBT;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\nbt\tag\ListTag;
 use pocketmine\player\Player;
+use pocketmine\plugin\DisablePluginException;
 use pocketmine\plugin\PluginBase;
-use pocketmine\resourcepacks\ResourcePack;
 use pocketmine\scheduler\CancelTaskException;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\world\format\Chunk;
@@ -44,47 +33,31 @@ use pocketmine\world\particle\DustParticle;
 use pocketmine\world\Position;
 use pocketmine\world\World;
 use pocketmine\world\WorldCreationOptions;
-use Symfony\Component\Filesystem\Path;
 use function abs;
 use function assert;
 use function is_int;
 use function json_decode;
 use function json_encode;
 use function lcg_value;
-use function mb_strtolower;
-use function str_replace;
-use function ucwords;
-use function unlink;
 use const JSON_THROW_ON_ERROR;
 
 final class SpectreZone extends PluginBase{
-	private static ResourcePack $pack;
 	/** @var array<string, array{Position, int}> $savedPositions */
 	private array $savedPositions = [];
 	private int $defaultHeight = 4;
 	private int $chunkOffset = 0;
 
-	protected function onLoad() : void{
-		// Build and register resource pack
-		libCustomPack::registerResourcePack(self::$pack = libCustomPack::generatePackFromResources($this));
-		$this->getLogger()->debug('Resource pack installed');
-	}
-
 	protected function onEnable() : void{
 		$server = $this->getServer();
-
-		// register custom items
-		$itemFactory = CustomiesItemFactory::getInstance();
-		$namespace = mb_strtolower($this->getName()) . ':';
-
-		foreach([
-			'ectoplasm' => Ectoplasm::class,
-			'spectre_ingot' => SpectreIngot::class,
-			'spectre_key' => SpectreKey::class
-		] as $itemName => $class){
-			$itemFactory->registerItem($class, $namespace . $itemName, ucwords(str_replace('_', ' ', $itemName)));
+		$customies = $server->getPluginManager()->getPlugin('Customies');
+		if(!$customies instanceof Customies){
+			throw new DisablePluginException('SpectreZone requires the Customies plugin');
+		}
+		if(!ResourcePackManager::compileAndRegister($this, 'SpectreZone Pack', forceRequired: false)){
+			throw new DisablePluginException('SpectreZone could not register its resource pack');
 		}
 
+		CustomItemsRegistry::register($customies->getItems());
 		$this->getLogger()->debug('Registered custom items');
 
 		// register custom recipes
@@ -137,26 +110,7 @@ final class SpectreZone extends PluginBase{
 
 		$this->getLogger()->debug('Registered custom recipes');
 
-		// register custom blocks
-		$blockFactory = CustomiesBlockFactory::getInstance();
-
-		/**
-		 * @phpstan-var array{Block, BlockBreakInfo, ?CreativeInventoryInfo, ?Closure, ?Closure} $blockInfo
-		 */
-		foreach([
-			'spectre_block' => [SpectreBlock::class, BlockBreakInfo::indestructible(), new CreativeInventoryInfo(CreativeInventoryInfo::CATEGORY_CONSTRUCTION, CreativeInventoryInfo::NONE), null],
-			'spectre_core' => [SpectreCoreBlock::class, BlockBreakInfo::indestructible(), new CreativeInventoryInfo(CreativeInventoryInfo::CATEGORY_CONSTRUCTION, CreativeInventoryInfo::NONE), null]
-		] as $blockName => $blockInfo){
-			$blockFactory->registerBlock(
-				static fn() => new $blockInfo[0](new BlockIdentifier(BlockTypeIds::newId(), $blockInfo[5]), ucwords(str_replace('_', ' ', $blockName)), new BlockTypeInfo($blockInfo[1])),
-				$namespace . $blockName,
-				null,
-				$blockInfo[2] ?? null,
-				$blockInfo[3] ?? null,
-				$blockInfo[4] ?? null
-			);
-		}
-
+		CustomBlocksRegistry::register($customies->getBlocks());
 		$this->getLogger()->debug('Registered custom blocks');
 
 		// Register world generator
@@ -164,13 +118,18 @@ final class SpectreZone extends PluginBase{
 			SpectreZoneGenerator::class,
 			'SpectreZone',
 			function(string $generatorOptions){
-				/**
-				 * @phpstan-var array{"Chunk Offset": int, "Default Height": int} $parsedOptions
-				 */
 				$parsedOptions = json_decode($generatorOptions, true, flags: JSON_THROW_ON_ERROR);
-				if(!is_int($parsedOptions['Chunk Offset']) || $parsedOptions['Chunk Offset'] < 0){
+				if(
+					!is_array($parsedOptions) ||
+					!is_int($parsedOptions['Chunk Offset'] ?? null) ||
+					$parsedOptions['Chunk Offset'] < 0
+				){
 					return new InvalidGeneratorOptionsException();
-				}elseif(!is_int($parsedOptions['Default Height']) || $parsedOptions['Default Height'] < 2 || $parsedOptions['Default Height'] > World::Y_MAX){
+				}elseif(
+					!is_int($parsedOptions['Default Height'] ?? null) ||
+					$parsedOptions['Default Height'] < 2 ||
+					$parsedOptions['Default Height'] > World::Y_MAX
+				){
 					return new InvalidGeneratorOptionsException();
 				}
 				return null;
@@ -190,21 +149,27 @@ final class SpectreZone extends PluginBase{
 					->setDifficulty(World::DIFFICULTY_PEACEFUL)
 					->setSpawnPosition(new Vector3(0.5, 1, 0.5))
 					->setGeneratorOptions(json_encode($this->getConfig()->getAll(), flags: JSON_THROW_ON_ERROR)),
-				false, // Don't generate until blocks are registered on generation thread
-				false // keep this for NativeDimensions compatibility
+				false // Generate chunks only after the world is registered.
 			);
 		}
 		$this->getLogger()->debug('SpectreZone dimension loaded');
 
 		$spectreZone = $worldManager->getWorldByName('SpectreZone');
+		if($spectreZone === null){
+			throw new DisablePluginException('SpectreZone dimension could not be loaded');
+		}
 
-		/**
-		 * @phpstan-var array{"Chunk Offset": ?int, "Default Height": ?int} $options
-		 */
-		$options = json_decode($spectreZone?->getProvider()->getWorldData()->getGeneratorOptions() ?? '', true, flags: JSON_THROW_ON_ERROR);
+		$options = json_decode(
+			$spectreZone->getProvider()->getWorldData()->getGeneratorOptions(),
+			true,
+			flags: JSON_THROW_ON_ERROR
+		);
+		if(!is_array($options)){
+			throw new DisablePluginException('SpectreZone world has invalid generator options');
+		}
 
-		$this->defaultHeight = abs($options["Default Height"] ?? 4);
-		$this->chunkOffset = abs($options["Chunk Offset"] ?? 0);
+		$this->defaultHeight = abs(is_int($options['Default Height'] ?? null) ? $options['Default Height'] : 4);
+		$this->chunkOffset = abs(is_int($options['Chunk Offset'] ?? null) ? $options['Chunk Offset'] : 0);
 
 		// register events
 		$pluginManager = $server->getPluginManager();
@@ -229,15 +194,7 @@ final class SpectreZone extends PluginBase{
 			function(PlayerItemUseEvent $event) : void{
 				$player = $event->getPlayer();
 				if($event->getItem() instanceof SpectreKey && !$player->isUsingItem()){
-					$this->getScheduler()->scheduleRepeatingTask(new ClosureTask(
-						function() use ($player) : void{
-							if($player->getInventory()->getItemInHand() instanceof SpectreKey && $player->isUsingItem()){
-								$this->spawnParticles($player->getPosition());
-							}else{
-								throw new CancelTaskException();
-							}
-						}
-					), 1);
+					$this->scheduleSpectreKeyParticles($player);
 				}
 			},
 			EventPriority::MONITOR,
@@ -248,12 +205,20 @@ final class SpectreZone extends PluginBase{
 		$this->getLogger()->debug('Event listeners registered');
 	}
 
-	public function onDisable() : void{
-		libCustomPack::unregisterResourcePack(self::$pack);
-		$this->getLogger()->debug('Resource pack uninstalled');
+	private function scheduleSpectreKeyParticles(Player $player) : void{
+		$this->getScheduler()->scheduleRepeatingTask(new ClosureTask(
+			function() use ($player) : void{
+				if($player->getInventory()->getItemInHand() instanceof SpectreKey && $player->isUsingItem()){
+					$this->spawnParticles($player->getPosition());
+				}else{
+					throw new CancelTaskException();
+				}
+			}
+		), 1);
+	}
 
-		unlink(Path::join($this->getDataFolder(), self::$pack->getPackName() . '.mcpack'));
-		$this->getLogger()->debug('Resource pack file deleted');
+	public function onDisable() : void{
+		ResourcePackManager::unregister($this);
 	}
 
 	public function getDefaultHeight() : int{

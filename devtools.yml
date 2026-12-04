@@ -1,0 +1,4 @@
+import-poggit-libraries: false
+virions:
+  - name: ResourcePackManager
+    version: ^2.1.0

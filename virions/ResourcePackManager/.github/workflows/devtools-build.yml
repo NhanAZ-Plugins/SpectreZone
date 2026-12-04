@@ -1,0 +1,20 @@
+name: Build ResourcePackManager virion PHAR with DevTools
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: AxolotlBucketLabs/DevTools/.github/workflows/build-plugin.yml@latest
+    with:
+      type: virion
+      # DevTools cannot analyze virions yet. The Composer CI workflow runs PHPStan at max.
+      phpstan: off
+      php-version: '8.4'
+      pm-version-major: '5'
+      artifact-name: ResourcePackManager-virion-${{ github.sha }}
+

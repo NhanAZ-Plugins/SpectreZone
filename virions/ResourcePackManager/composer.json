@@ -1,0 +1,45 @@
+{
+  "name": "axolotlbucketlabs/resource-pack-manager",
+  "description": "Resource pack compiler and registrar for Axolotl-PM plugins",
+  "type": "library",
+  "license": "LGPL-3.0-or-later",
+  "require": {
+    "php": "^8.4",
+    "ext-zip": "*",
+    "pocketmine/pocketmine-mp": "^5.0.0"
+  },
+  "require-dev": {
+    "axolotl-pm/pocketmine-mp": "5.51.1",
+    "phpstan/phpstan": "^2.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "AxolotlBucketLabs\\ResourcePackManager\\": "src/AxolotlBucketLabs/ResourcePackManager/"
+    }
+  },
+  "config": {
+    "allow-plugins": false,
+    "platform": {
+      "php": "8.4.0"
+    },
+    "sort-packages": true
+  },
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/axolotl-pm/PocketMine-MP",
+      "no-api": true
+    }
+  ],
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "scripts": {
+    "phpstan": "@php vendor/bin/phpstan analyse --level=max --no-progress src"
+  },
+  "extra": {
+    "virion": {
+      "spec": "3.0",
+      "namespace-root": "AxolotlBucketLabs\\ResourcePackManager"
+    }
+  }
+}

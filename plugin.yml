@@ -1,11 +1,10 @@
 name: SpectreZone
 main: jasonw4331\SpectreZone\SpectreZone
 src-namespace-prefix: jasonw4331\SpectreZone
-version: 1.2.0
-api: 5.0.0
-author: jasonw4331
-description: "Creates a Spectre Zone dimension based on the MC Java Random Things Mod"
+version: 2.0.0
+api: [5.0.0]
+load: STARTUP
+author: [jasonw4331, NhanAZ]
+description: "Creates a Spectre Zone dimension with Customies content on Axolotl-PM"
 depend:
- - Customies
-softdepend:
- - NativeDimensions
+  - Customies

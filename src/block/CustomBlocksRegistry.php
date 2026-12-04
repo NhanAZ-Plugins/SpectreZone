@@ -3,44 +3,68 @@ declare(strict_types=1);
 
 namespace jasonw4331\SpectreZone\block;
 
-use customiesdevs\customies\block\CustomiesBlockFactory;
+use AxolotlBucketLabs\Customies\Block\BlockDefinition;
+use AxolotlBucketLabs\Customies\Item\CreativeInventoryInfo;
+use AxolotlBucketLabs\Customies\Registry\BlockRegistry;
 use pocketmine\block\Block;
-use pocketmine\utils\CloningRegistryTrait;
+use pocketmine\block\BlockBreakInfo;
+use pocketmine\block\BlockIdentifier;
+use pocketmine\block\BlockTypeInfo;
+use pocketmine\inventory\CreativeCategory;
+use function assert;
 
 /**
- * This doc-block is generated automatically, do not modify it manually.
- * This must be regenerated whenever registry members are added, removed or changed.
- * @see build/generate-registry-annotations.php
- * @generate-registry-docblock
- *
- * @method static SpectreBlock SPECTRE_BLOCK()
- * @method static SpectreCoreBlock SPECTRE_CORE()
+ * This registry keeps the plugin's typed accessors separate from Customies'
+ * server-facing registration API.
  */
 final class CustomBlocksRegistry{
-	use CloningRegistryTrait;
+	private const SPECTRE_BLOCK_ID = 'spectrezone:spectre_block';
+	private const SPECTRE_CORE_ID = 'spectrezone:spectre_core';
 
-	private function __construct(){
-		//NOOP
+	private static ?BlockRegistry $registry = null;
+
+	public static function register(BlockRegistry $blocks) : void{
+		if(self::$registry !== null){
+			throw new \LogicException('SpectreZone blocks have already been registered');
+		}
+
+		$blocks->register(BlockDefinition::fullCube(
+			identifier: self::SPECTRE_BLOCK_ID,
+			factory: static fn(int $typeId) : SpectreBlock => new SpectreBlock(
+				new BlockIdentifier($typeId),
+				'Spectre Block',
+				new BlockTypeInfo(BlockBreakInfo::indestructible())
+			),
+			creativeInfo: new CreativeInventoryInfo(CreativeCategory::CONSTRUCTION),
+			textureKey: self::SPECTRE_BLOCK_ID,
+		));
+		$blocks->register(BlockDefinition::fullCube(
+			identifier: self::SPECTRE_CORE_ID,
+			factory: static fn(int $typeId) : SpectreCoreBlock => new SpectreCoreBlock(
+				new BlockIdentifier($typeId),
+				'Spectre Core',
+				new BlockTypeInfo(BlockBreakInfo::indestructible())
+			),
+			creativeInfo: new CreativeInventoryInfo(CreativeCategory::CONSTRUCTION),
+			textureKey: self::SPECTRE_CORE_ID,
+		));
+
+		self::$registry = $blocks;
 	}
 
-	protected static function register(string $name, Block $block) : void{
-		self::_registryRegister($name, $block);
+	public static function SPECTRE_BLOCK() : Block{
+		$block = self::getRegistry()->get(self::SPECTRE_BLOCK_ID);
+		assert($block instanceof SpectreBlock);
+		return $block;
 	}
 
-	/**
-	 * @return Block[]
-	 * @phpstan-return array<string, Block>
-	 */
-	public static function getAll() : array{
-		//phpstan doesn't support generic traits yet :(
-		/** @var Block[] $result */
-		$result = self::_registryGetAll();
-		return $result;
+	public static function SPECTRE_CORE() : Block{
+		$block = self::getRegistry()->get(self::SPECTRE_CORE_ID);
+		assert($block instanceof SpectreCoreBlock);
+		return $block;
 	}
 
-	protected static function setup() : void{
-		$blockFactory = CustomiesBlockFactory::getInstance();
-		self::register("spectre_block", $blockFactory->get("spectre_block"));
-		self::register("spectre_core", $blockFactory->get("spectre_core"));
+	private static function getRegistry() : BlockRegistry{
+		return self::$registry ?? throw new \LogicException('SpectreZone blocks are not registered');
 	}
 }

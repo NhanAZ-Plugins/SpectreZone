@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace jasonw4331\SpectreZone\block;
 
 use jasonw4331\SpectreZone\item\Ectoplasm;
-use pocketmine\block\Bedrock;
+use pocketmine\block\Block;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\item\Item;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
 use pocketmine\world\format\Chunk;
 
-final class SpectreCoreBlock extends Bedrock{
+final class SpectreCoreBlock extends Block{
 
 	public function getLightLevel() : int{
 		return 15;

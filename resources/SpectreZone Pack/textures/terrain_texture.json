@@ -4,10 +4,10 @@
 	"resource_pack_name": "spectrezone",
 	"texture_name": "atlas.terrain",
 	"texture_data": {
-		"spectre_block": {
+		"spectrezone:spectre_block": {
 			"textures": "textures/block/spectre_block"
 		},
-		"spectre_core": {
+		"spectrezone:spectre_core": {
 			"textures": "textures/block/spectre_core"
 		}
 	}
