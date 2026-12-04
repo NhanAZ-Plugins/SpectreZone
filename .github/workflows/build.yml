@@ -42,6 +42,16 @@ jobs:
           tools: composer:2.11.3
           coverage: none
 
+      - name: Set up Axolotl-PM PHP extensions
+        uses: axolotl-pm/setup-php-action@b8c3f9add4f2ad4a5e2624a1112aba899ee8db0e # 1.0.0
+        with:
+          php-version: '8.4'
+          pm-version-major: '5'
+          install-path: ./.php-bin
+
+      - name: Use Axolotl-PM PHP for build and analysis
+        run: echo "$GITHUB_WORKSPACE/.php-bin/bin/php7/bin" >> "$GITHUB_PATH"
+
       - name: Build with DevTools and run PHPStan max
         id: build
         uses: AxolotlBucketLabs/DevTools@c99812e44ca64d2fe4587c898cc4a48198448a33 # v4.1.3
